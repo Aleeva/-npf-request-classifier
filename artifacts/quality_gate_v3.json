@@ -1,0 +1,25 @@
+{
+    "model_version": "v3",
+    "status": "PASS",
+    "lineage_valid": true,
+    "checks": {
+        "macro_f1": {
+            "actual": 1.0,
+            "threshold": 0.8,
+            "passed": true
+        },
+        "accuracy": {
+            "actual": 1.0,
+            "threshold": 0.8,
+            "passed": true
+        },
+        "invalid_rejection_rate": {
+            "actual": 1.0,
+            "threshold": 1.0,
+            "passed": true
+        }
+    },
+    "model_hash": "897763b78505a2462a14e0f52ac13dc81aba822bc7465ea7a08d2718f70e5ca6",
+    "eval_hash": "4041819618631264ae27110d66789a20c025d32136d909b238fc5164f78156c2",
+    "config_hash": "da460a8e5bc542e25d02840ff5f31a43aba2704772760043650e91cc0adb3f9f"
+}

@@ -1,0 +1,13 @@
+{
+    "model_version": "v1",
+    "eval_version": "1.0",
+    "eval_hash": "4041819618631264ae27110d66789a20c025d32136d909b238fc5164f78156c2",
+    "config_hash": "da460a8e5bc542e25d02840ff5f31a43aba2704772760043650e91cc0adb3f9f",
+    "model_hash": "1b69d1713529bf4bd58b5f4e5c6534bc4f6f547e55051c6847a4d7365d5d64a6",
+    "accuracy": 0.6666666666666666,
+    "macro_f1": 0.6203174603174603,
+    "invalid_rejection_rate": 1.0,
+    "total_cases": 20,
+    "valid_cases": 15,
+    "invalid_cases": 5
+}

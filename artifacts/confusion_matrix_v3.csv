@@ -1,0 +1,6 @@
+,ops,payments,pds,personal_data,termination
+ops,80,0,0,0,0
+payments,0,80,0,0,0
+pds,0,0,79,0,1
+personal_data,1,5,1,69,4
+termination,0,0,0,0,80

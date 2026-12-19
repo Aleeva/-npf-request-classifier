@@ -1,0 +1,15 @@
+
+{
+    "eval_version": "1.0",
+    "primary_metric": "macro_f1",
+    "thresholds": {
+        "macro_f1": 0.80,
+        "accuracy": 0.80,
+        "invalid_rejection_rate": 1.0
+    },
+    "input_validation": {
+        "min_length": 3,
+        "max_length": 2000,
+        "require_letters": true
+    }
+}

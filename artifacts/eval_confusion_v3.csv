@@ -1,0 +1,7 @@
+,ops,pds,payments,termination,personal_data,invalid
+ops,3,0,0,0,0,0
+pds,0,3,0,0,0,0
+payments,0,0,3,0,0,0
+termination,0,0,0,3,0,0
+personal_data,0,0,0,0,3,0
+invalid,0,0,0,0,0,0

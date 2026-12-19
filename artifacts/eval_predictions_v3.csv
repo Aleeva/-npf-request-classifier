@@ -1,0 +1,21 @@
+﻿id,text,expected_label,predicted_label,case_type,input_valid,validation_error,correct
+eval_001,Где сейчас хранится моя накопительная часть пенсии,ops,ops,normal,True,,True
+eval_002,Какую доходность фонд начислил на пенсионные накопления за прошлый год,ops,ops,normal,True,,True
+eval_003,Хочу открыть счет по программе долгосрочных сбережений,pds,pds,normal,True,,True
+eval_004,Положено ли мне софинансирование от государства по ПДС,pds,pds,normal,True,,True
+eval_005,В какие числа мне будут перечислять пенсию,payments,payments,normal,True,,True
+eval_006,Хочу подать заявление на назначение пенсионной выплаты,payments,payments,normal,True,,True
+eval_007,Хочу досрочно прекратить договор и забрать деньги,termination,termination,normal,True,,True
+eval_008,Где посмотреть размер выкупной суммы при расторжении,termination,termination,normal,True,,True
+eval_009,После замужества у меня изменилась фамилия,personal_data,personal_data,normal,True,,True
+eval_010,Как привязать новый номер мобильного телефона,personal_data,personal_data,normal,True,,True
+eval_011,Работодатель раньше перечислял средства на накопительную пенсию как узнать где они сейчас,ops,ops,boundary,True,,True
+eval_012,Будет ли государство доплачивать если я самостоятельно вношу деньги на счет долгосрочных сбережений,pds,pds,boundary,True,,True
+eval_013,Мне уже назначили пенсию но деньги так и не пришли,payments,payments,boundary,True,,True
+eval_014,Больше не хочу участвовать в ПДС и намерен расторгнуть договор,termination,termination,boundary,True,,True
+eval_015,Договор оформлен на прежние паспортные данные как их исправить,personal_data,personal_data,boundary,True,,True
+eval_016,,invalid,invalid,invalid,False,Input is too short,True
+eval_017,   ,invalid,invalid,invalid,False,Input is too short,True
+eval_018,123456789,invalid,invalid,invalid,False,Input must contain letters,True
+eval_019,!!!???###,invalid,invalid,invalid,False,Input must contain letters,True
+eval_020,@@@000@@@,invalid,invalid,invalid,False,Input must contain letters,True
