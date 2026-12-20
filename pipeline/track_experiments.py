@@ -27,7 +27,10 @@ TRACKING_URI = os.getenv(
     "http://127.0.0.1:5000",
 )
 
-EXPERIMENT_NAME = "NPF Request Classification"
+EXPERIMENT_NAME = os.getenv(
+    "MLFLOW_EXPERIMENT_NAME",
+    "NPF Request Classification",
+)
 REGISTERED_MODEL_NAME = "npf-request-classifier"
 
 VERSIONS = ["v1", "v2", "v3"]

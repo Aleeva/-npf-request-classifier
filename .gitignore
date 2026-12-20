@@ -1,12 +1,32 @@
+# Python
 .venv/
 __pycache__/
 *.pyc
-.env
 .pytest_cache/
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# MLflow
 mlruns/
 mlartifacts/
 *.db
+*.db-*
+mlflow.db*
 
+# Generated models
 models/*.joblib
 artifacts/*.joblib
-mlflow.db*
+
+# Airflow
+logs/
+airflow.cfg
+airflow-webserver.pid
+
+# IDE and system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

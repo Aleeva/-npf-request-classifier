@@ -1,4 +1,5 @@
 
+import os
 import json
 from pathlib import Path
 
@@ -21,8 +22,15 @@ ARTIFACTS_DIR = ROOT / "artifacts"
 
 MODEL_NAME = "npf-request-classifier"
 
-mlflow.set_tracking_uri("http://127.0.0.1:5000")
-mlflow.set_experiment("NPF Request Classification")
+mlflow.set_tracking_uri(
+    os.getenv("MLFLOW_TRACKING_URI", "http://127.0.0.1:5000")
+)
+mlflow.set_experiment(
+    os.getenv(
+        "MLFLOW_EXPERIMENT_NAME",
+        "NPF Request Classification"
+    )
+)
 
 
 def main():

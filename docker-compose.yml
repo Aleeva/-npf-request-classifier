@@ -1,0 +1,36 @@
+
+services:
+  airflow:
+    image: npf-airflow:1.0
+    container_name: npf-airflow
+
+    ports:
+      - "127.0.0.1:8085:8080"
+
+    environment:
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__DAGS_ARE_PAUSED_AT_CREATION: "true"
+      AIRFLOW__WEBSERVER__SECRET_KEY: npf-local-dev-key
+
+      MLFLOW_TRACKING_URI: http://host.docker.internal:5000
+      MLFLOW_EXPERIMENT_NAME: NPF Automated Pipeline
+      PYTHONPATH: /opt/project
+      PIPELINE_PYTHON: /home/airflow/pipeline-venv/bin/python
+
+      _AIRFLOW_DB_MIGRATE: "true"
+      _AIRFLOW_WWW_USER_CREATE: "true"
+      _AIRFLOW_WWW_USER_USERNAME: admin
+      _AIRFLOW_WWW_USER_PASSWORD: admin
+
+    volumes:
+      - ./dags:/opt/airflow/dags
+      - ./:/opt/project
+      - airflow_data:/opt/airflow
+
+    command: standalone
+
+    restart: unless-stopped
+
+volumes:
+  airflow_data:

@@ -1,0 +1,4 @@
+model_version,run_id,model_uri,registered_version,quality_gate
+v1,cf952caa3e574f05b4d8a87dab908199,models:/m-7330ba12338d42f09a25bdc9d400a587,,FAIL
+v2,9c37c08b22e147a0a6a8927aa8c03784,models:/m-538ebf03707c467abbe5103f6f17083c,,FAIL
+v3,a601446cf0b94c86b3f56a4ae86cb0fb,models:/m-f5b0058b6a4e4c10b94bcc8037153e49,1,PASS
