@@ -1,12 +1,16 @@
 
 import os
 import time
+import json
+import logging
+import uuid
+
 from contextlib import asynccontextmanager
 
 import mlflow
 import pandas as pd
 
-from fastapi import FastAPI, HTTPException, Response
+from fastapi import FastAPI, HTTPException, Response, Request
 from pydantic import BaseModel
 
 from prometheus_client import (
@@ -19,14 +23,18 @@ from prometheus_client import (
 from app.input_validation import validate_input
 
 
+# Настройки сервиса
+
 TRACKING_URI = os.getenv(
     "MLFLOW_TRACKING_URI",
     "http://127.0.0.1:5000"
 )
 
 MODEL_NAME = "npf-request-classifier"
+MODEL_ALIAS = os.getenv("MODEL_ALIAS", "champion")
+SERVICE_VERSION = "1.0.0"
 
-MODEL_URI = f"models:/{MODEL_NAME}@champion"
+MODEL_URI = f"models:/{MODEL_NAME}@{MODEL_ALIAS}"
 
 
 LABEL_NAMES = {
@@ -36,6 +44,16 @@ LABEL_NAMES = {
     "termination": "Расторжение договора",
     "personal_data": "Изменение персональных данных",
 }
+
+
+# Настройка логирования
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(message)s"
+)
+
+logger = logging.getLogger("npf-api")
 
 
 # Метрики мониторинга
@@ -65,6 +83,7 @@ class PredictionRequest(BaseModel):
 
 
 class PredictionResponse(BaseModel):
+    request_id: str
     label: str
     category: str
     model_version: str
@@ -82,18 +101,23 @@ async def lifespan(app: FastAPI):
 
     version = client.get_model_version_by_alias(
         MODEL_NAME,
-        "champion"
+        MODEL_ALIAS
     )
 
     app.state.model_version = str(version.version)
+    app.state.model_run_id = version.run_id
 
     app.state.model = mlflow.pyfunc.load_model(
         f"models:/{MODEL_NAME}/{version.version}"
     )
 
-    print(
-        f"Model version {version.version} loaded"
-    )
+    logger.info(json.dumps({
+        "event": "model_loaded",
+        "model_name": MODEL_NAME,
+        "model_version": app.state.model_version,
+        "model_alias": MODEL_ALIAS,
+        "run_id": app.state.model_run_id
+    }, ensure_ascii=False))
 
     yield
 
@@ -106,10 +130,54 @@ app = FastAPI(
         "Сервис автоматической классификации "
         "обращений клиентов НПФ"
     ),
-    version="1.0.0",
+    version=SERVICE_VERSION,
     lifespan=lifespan
 )
 
+
+# Идентификация запросов и структурированные логи
+
+@app.middleware("http")
+async def request_logging(request: Request, call_next):
+
+    request_id = str(uuid.uuid4())
+    request.state.request_id = request_id
+
+    start_time = time.perf_counter()
+    status_code = 500
+
+    try:
+
+        response = await call_next(request)
+
+        status_code = response.status_code
+
+        response.headers["X-Request-ID"] = request_id
+
+        return response
+
+    finally:
+
+        latency = (
+            time.perf_counter() - start_time
+        ) * 1000
+
+        logger.info(json.dumps({
+            "event": "http_request",
+            "request_id": request_id,
+            "method": request.method,
+            "endpoint": request.url.path,
+            "status_code": status_code,
+            "model_version": getattr(
+                app.state,
+                "model_version",
+                None
+            ),
+            "latency_ms": round(latency, 3)
+        }, ensure_ascii=False))
+
+
+# Основные endpoints
 
 @app.get("/")
 def root():
@@ -138,11 +206,28 @@ def health():
     }
 
 
+@app.get("/version")
+def version():
+
+    return {
+        "service_version": SERVICE_VERSION,
+        "model_name": MODEL_NAME,
+        "model_version": app.state.model_version,
+        "model_alias": MODEL_ALIAS,
+        "run_id": app.state.model_run_id
+    }
+
+
+# Классификация обращений
+
 @app.post(
     "/predict",
     response_model=PredictionResponse
 )
-def predict(request: PredictionRequest):
+def predict(
+    request: PredictionRequest,
+    http_request: Request
+):
 
     start_time = time.perf_counter()
 
@@ -186,6 +271,7 @@ def predict(request: PredictionRequest):
         ) * 1000
 
         return PredictionResponse(
+            request_id=http_request.state.request_id,
             label=label,
             category=LABEL_NAMES.get(label, label),
             model_version=app.state.model_version,
@@ -201,7 +287,12 @@ def predict(request: PredictionRequest):
             status="error"
         ).inc()
 
-        print(f"Prediction error: {error}")
+        logger.error(json.dumps({
+            "event": "prediction_error",
+            "request_id": http_request.state.request_id,
+            "model_version": app.state.model_version,
+            "error_type": type(error).__name__
+        }, ensure_ascii=False))
 
         raise HTTPException(
             status_code=500,
@@ -222,3 +313,4 @@ def metrics():
         content=generate_latest(),
         media_type=CONTENT_TYPE_LATEST
     )
+

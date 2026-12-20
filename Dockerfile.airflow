@@ -1,4 +1,3 @@
-
 FROM apache/airflow:2.10.5-python3.12
 
 COPY requirements.pipeline.txt /tmp/requirements.pipeline.txt
@@ -7,6 +6,16 @@ RUN python -m venv /home/airflow/pipeline-venv \
     && /home/airflow/pipeline-venv/bin/python -m pip install \
     --no-cache-dir \
     -r /tmp/requirements.pipeline.txt
+
+USER root
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/*
+
+USER airflow
+
+RUN git config --global --add safe.directory /opt/project
 
 ENV PIPELINE_PYTHON=/home/airflow/pipeline-venv/bin/python
 

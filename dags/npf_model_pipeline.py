@@ -48,7 +48,13 @@ with DAG(
             f"{PYTHON} -m pipeline.evaluate"
         ),
     )
-
+    track_experiments = BashOperator(
+        task_id="track_experiments",
+        bash_command=(
+            f"cd {PROJECT_DIR} && "
+            f"{PYTHON} -m pipeline.track_experiments"
+        ),
+    )
     validate = BashOperator(
         task_id="quality_gate",
         bash_command=(
@@ -65,4 +71,11 @@ with DAG(
         ),
     )
 
-    generate_data >> train >> evaluate >> validate >> register_model
+    (
+        generate_data
+        >> train
+        >> evaluate
+        >> track_experiments
+        >> validate
+        >> register_model
+    ) 

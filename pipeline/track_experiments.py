@@ -1,4 +1,3 @@
-
 import hashlib
 import json
 import os
@@ -13,7 +12,6 @@ import mlflow
 import mlflow.sklearn
 
 from mlflow.models import infer_signature
-from mlflow.tracking import MlflowClient
 from pipeline.validate import validate_release
 
 
@@ -31,18 +29,21 @@ EXPERIMENT_NAME = os.getenv(
     "MLFLOW_EXPERIMENT_NAME",
     "NPF Request Classification",
 )
-REGISTERED_MODEL_NAME = "npf-request-classifier"
 
 VERSIONS = ["v1", "v2", "v3"]
 
 
 def file_hash(path):
+    """Вычисляет SHA-256 файла."""
+
     return hashlib.sha256(
         path.read_bytes()
     ).hexdigest()
 
 
 def get_git_commit():
+    """Возвращает хеш текущего Git-коммита."""
+
     return subprocess.check_output(
         ["git", "rev-parse", "HEAD"],
         cwd=ROOT,
@@ -50,12 +51,27 @@ def get_git_commit():
     ).strip()
 
 
+def get_git_dirty():
+    """Проверяет наличие незакоммиченных изменений."""
+
+    status = subprocess.check_output(
+        ["git", "status", "--porcelain"],
+        cwd=ROOT,
+        text=True,
+    ).strip()
+
+    return bool(status)
+
+
 def read_json(path):
+    """Загружает JSON-файл."""
+
     with open(path, encoding="utf-8") as file:
         return json.load(file)
 
 
 def track_model(version, validation_metrics):
+    """Логирует модель и результаты эксперимента в MLflow."""
 
     model_path = MODELS_DIR / f"model_{version}.joblib"
     model = joblib.load(model_path)
@@ -68,7 +84,12 @@ def track_model(version, validation_metrics):
         validation_metrics["model_version"] == version
     ].iloc[0]
 
+    # Проверка качества модели.
+    # FAIL не прерывает логирование эксперимента.
     gate_passed = validate_release(version)
+
+    gate_status = "PASS" if gate_passed else "FAIL"
+
     classifier = model.named_steps["classifier"]
 
     with mlflow.start_run(
@@ -82,7 +103,8 @@ def track_model(version, validation_metrics):
             "eval_version": eval_metrics["eval_version"],
             "preprocessing_version": version,
             "git_commit": get_git_commit(),
-            "quality_gate": "PASS" if gate_passed else "FAIL",
+            "git_dirty": str(get_git_dirty()).lower(),
+            "quality_gate": gate_status,
             "model_type": "text_classification",
             "data_source": "synthetic",
         })
@@ -95,10 +117,16 @@ def track_model(version, validation_metrics):
             "mlflow_version": mlflow.__version__,
             "classifier": type(classifier).__name__,
             "seed": 42,
-            "train_size": 2000,
-            "validation_size": 400,
+            "train_size": len(
+                pd.read_csv(DATA_DIR / "train.csv")
+            ),
+            "validation_size": len(
+                pd.read_csv(DATA_DIR / "validation.csv")
+            ),
             "eval_size": eval_metrics["total_cases"],
-            "train_hash": file_hash(DATA_DIR / "train.csv"),
+            "train_hash": file_hash(
+                DATA_DIR / "train.csv"
+            ),
             "validation_hash": file_hash(
                 DATA_DIR / "validation.csv"
             ),
@@ -157,82 +185,72 @@ def track_model(version, validation_metrics):
                 artifact_path="evaluation",
             )
 
-        # Конфигурация и зависимости
+        # Конфигурация проверки качества
         mlflow.log_artifact(
             str(ROOT / "eval" / "quality_config.json"),
             artifact_path="configuration",
         )
 
+        # Зависимости проекта
         mlflow.log_artifact(
             str(ROOT / "requirements.txt"),
             artifact_path="configuration",
         )
 
-        # Пример входных данных
+        mlflow.log_artifact(
+            str(ROOT / "requirements.pipeline.txt"),
+            artifact_path="configuration",
+        )
+
+        # Пример входных данных для определения сигнатуры
         input_example = [
             "Как изменить паспортные данные"
         ]
 
+        # Сигнатура модели
         signature = infer_signature(
             input_example,
             model.predict(input_example),
         )
 
-        # Сохранение модели в MLflow
+        # Сохранение экспериментальной модели
+        # в нативном формате sklearn.
+        # PyFunc используется отдельно для serving-модели.
         model_info = mlflow.sklearn.log_model(
             sk_model=model,
             name=f"model_{version}",
             signature=signature,
-            input_example=input_example,
+            pip_requirements=str(
+                ROOT / "requirements.pipeline.txt"
+            ),
         )
 
         print(f"\nTracked model: {version}")
         print(f"Run ID: {run.info.run_id}")
         print(f"Model URI: {model_info.model_uri}")
+        print(f"Quality Gate: {gate_status}")
 
-        registered_version = None
-
-        # Регистрация только прошедших quality gate моделей
-        if gate_passed:
-
-            registered = mlflow.register_model(
-                model_uri=model_info.model_uri,
-                name=REGISTERED_MODEL_NAME,
-            )
-
-            registered_version = registered.version
-
-            client = MlflowClient()
-
-            client.set_model_version_tag(
-                REGISTERED_MODEL_NAME,
-                registered.version,
-                "source_model_version",
-                version,
-            )
-
-            client.set_model_version_tag(
-                REGISTERED_MODEL_NAME,
-                registered.version,
-                "source_run_id",
-                run.info.run_id,
-            )
-
-            print("Registered version:", registered.version)
-
+        # Регистрация модели выполняется отдельно
+        # в pipeline.register_wrapper после Quality Gate.
         return {
             "model_version": version,
             "run_id": run.info.run_id,
             "model_uri": model_info.model_uri,
-            "registered_version": registered_version,
-            "quality_gate": "PASS" if gate_passed else "FAIL",
+            "registered_version": None,
+            "quality_gate": gate_status,
         }
 
 
 def main():
+    """Запускает логирование всех версий моделей."""
 
     mlflow.set_tracking_uri(TRACKING_URI)
     mlflow.set_experiment(EXPERIMENT_NAME)
+
+    ARTIFACTS_DIR.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
 
     validation_metrics = pd.read_csv(
         ARTIFACTS_DIR / "validation_metrics.csv"
@@ -241,7 +259,14 @@ def main():
     results = []
 
     for version in VERSIONS:
-        result = track_model(version, validation_metrics)
+
+        print(f"\nStarting experiment: {version}")
+
+        result = track_model(
+            version,
+            validation_metrics,
+        )
+
         results.append(result)
 
     summary = pd.DataFrame(results)
@@ -251,10 +276,9 @@ def main():
         index=False,
     )
 
-    print("\nMLflow registration completed")
+    print("\nMLflow experiment tracking completed")
     print(summary.to_string(index=False))
 
 
 if __name__ == "__main__":
     main()
-

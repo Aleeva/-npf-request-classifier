@@ -100,3 +100,62 @@ def test_metrics(client):
     assert "npf_requests_total" in response.text
     assert "npf_predictions_total" in response.text
     assert "npf_request_duration_seconds" in response.text
+def test_version(client):
+    response = client.get("/version")
+
+    assert response.status_code == 200
+
+    result = response.json()
+
+    assert result["service_version"] == "1.0.0"
+    assert result["model_name"] == "npf-request-classifier"
+    assert result["model_version"]
+    assert result["model_alias"] == "champion"
+    assert result["run_id"]
+
+
+def test_request_id(client):
+    response = client.post(
+        "/predict",
+        json={"text": "Хочу изменить паспортные данные"}
+    )
+
+    assert response.status_code == 200
+
+    result = response.json()
+
+    assert result["request_id"]
+    assert response.headers["X-Request-ID"] == result["request_id"]
+
+
+def test_unique_request_id(client):
+    response_1 = client.get("/health")
+    response_2 = client.get("/health")
+
+    assert response_1.headers["X-Request-ID"]
+    assert response_2.headers["X-Request-ID"]
+
+    assert (
+        response_1.headers["X-Request-ID"]
+        != response_2.headers["X-Request-ID"]
+    )
+
+
+def test_invalid_request_id(client):
+    response = client.post(
+        "/predict",
+        json={"text": "123456789"}
+    )
+
+    assert response.status_code == 422
+    assert response.headers["X-Request-ID"]
+
+
+def test_missing_text_request_id(client):
+    response = client.post(
+        "/predict",
+        json={}
+    )
+
+    assert response.status_code == 422
+    assert response.headers["X-Request-ID"]

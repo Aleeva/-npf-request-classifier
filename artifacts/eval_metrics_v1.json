@@ -3,7 +3,7 @@
     "eval_version": "1.0",
     "eval_hash": "4041819618631264ae27110d66789a20c025d32136d909b238fc5164f78156c2",
     "config_hash": "da460a8e5bc542e25d02840ff5f31a43aba2704772760043650e91cc0adb3f9f",
-    "model_hash": "1d2ddd78eb8b7b35eda0f6a253f2f59655a7775c168176e9a1cc7e8f11705b30",
+    "model_hash": "74ffe2ef99dd11216803e9c78366f2bcf4f39c07c69be5a29583ae63f61d6cec",
     "accuracy": 0.6666666666666666,
     "macro_f1": 0.6203174603174603,
     "invalid_rejection_rate": 1.0,
